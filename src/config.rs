@@ -1,6 +1,5 @@
 use std::{env, fs, io, str::FromStr, sync::Arc};
 
-use reqwest::Client;
 use serde::de::DeserializeOwned;
 use serenity::prelude::TypeMapKey;
 
@@ -18,7 +17,6 @@ pub struct Config {
     pub piper_server: Option<String>,
 
     pub postgres_url: Option<String>,
-    pub reqwest_client: Arc<Client>
 }
 
 impl TypeMapKey for Config {
@@ -38,7 +36,6 @@ impl Config {
             tts_channels: var_list("TTS_CHANNELS")?,
             piper_server: var_or_none("PIPER_SERVER")?,
             postgres_url: optional_var_or_secret("POSTGRES_URL", "POSTGRES_URL_SECRET_PATH")?,
-            reqwest_client: Arc::new(Client::new())
         })
     }
 }

@@ -5,7 +5,7 @@ use tracing::error;
 
 use crate::{
     config::Config,
-    features::tts::{piper::get_models, PoiseContext},
+    features::tts::{engine::get_models, PoiseContext},
 };
 
 pub struct ViewModelsListener;
@@ -60,7 +60,6 @@ async fn make_embed(ctx: &Context, page: i32) -> Result<(CreateEmbed, CreateActi
 
     let mut models = get_models(
         config.piper_server.as_ref().expect("this is initialized"),
-        &config.reqwest_client,
     )
     .await?;
 

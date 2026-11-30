@@ -12,7 +12,7 @@ use tracing::error;
 use crate::{
     config::Config,
     database::{self, DatabaseKey},
-    features::tts::{make_ephemeral_reply, piper::get_speakers, PoiseContext},
+    features::tts::{make_ephemeral_reply, engine::get_speakers, PoiseContext},
 };
 
 pub struct ViewSpeakersListener;
@@ -107,7 +107,6 @@ async fn make_embed(
 
     let mut speakers = get_speakers(
         config.piper_server.as_ref().expect("piper server is set"),
-        &config.reqwest_client,
         user.model,
     )
     .await?;

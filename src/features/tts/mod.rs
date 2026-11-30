@@ -4,7 +4,7 @@ pub mod commands;
 pub mod listener;
 pub mod queue;
 mod vc;
-mod piper;
+mod engine;
 
 type PoiseContext<'a> = poise::Context<'a, (), anyhow::Error>;
 

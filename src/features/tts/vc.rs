@@ -38,7 +38,6 @@ pub async fn join_vc(ctx: &Context, guild: GuildId, channel: ChannelId) -> anyho
     // start queue
     tokio::task::spawn(SpeakQueue {
         songbird: songbird.clone(),
-        client: config.reqwest_client.clone(),
         rx,
         guild_id: guild,
         tts_url: config.piper_server.as_ref().expect("piper server is set").clone(),

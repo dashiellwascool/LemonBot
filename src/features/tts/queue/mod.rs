@@ -1,7 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
 use linkify::LinkFinder;
-use reqwest::Client;
 use serenity::{
     all::{Cache, ContentSafeOptions, Http, Message, content_safe},
     futures::lock::Mutex,
@@ -13,8 +12,11 @@ use tokio::sync::mpsc::{Receiver, Sender};
 use tracing::{error, info};
 
 use crate::{
-    database::{self, get_tts_user, TTSUser},
-    features::tts::{piper::{get_tts, GetTTSError}, queue::replacements::TTSReplacements},
+    database::{self, TTSUser, get_tts_user},
+    features::tts::{
+        engine::{GetTTSError, get_tts},
+        queue::replacements::TTSReplacements,
+    },
 };
 
 pub mod replacements;
@@ -27,7 +29,6 @@ impl TypeMapKey for TTSSenders {
 
 pub struct SpeakQueue {
     pub songbird: Arc<Songbird>,
-    pub client: Arc<Client>,
     pub rx: Receiver<Message>,
     pub guild_id: GuildId,
     pub tts_url: String,
@@ -101,7 +102,6 @@ impl SpeakQueue {
                 user.model,
                 user.speaker,
                 &self.tts_url,
-                &self.client,
                 message.author.id.get(),
                 &self.db,
             )
@@ -126,22 +126,21 @@ async fn get_tts_with_fallback(
     model: Option<String>,
     speaker: Option<String>,
     server: &str,
-    client: &reqwest::Client,
     user_id: u64,
     db: &Pool<Postgres>,
 ) -> anyhow::Result<Input> {
-    match get_tts(msg, model, speaker, server, client).await {
+    match get_tts(msg, model, speaker, server).await {
         Ok(i) => Ok(i),
         Err(e) => match e {
-            GetTTSError::Piper(e) => {
-                if e.error_code == 1 {
-                    // bad model
-                    // reset the user's model
-                    database::set_model(db, user_id, None).await?;
-                    return Ok(get_tts(msg, None, None, server, client).await?);
-                }
-                Err(e.into())
-            }
+            //            GetTTSError::Piper(e) => {
+            //                if e.error_code == 1 {
+            //                    // bad model
+            //                    // reset the user's model
+            //                    database::set_model(db, user_id, None).await?;
+            //                    return Ok(get_tts(msg, None, None, server).await?);
+            //                }
+            //                Err(e.into())
+            //            }
             e => Err(e.into()),
         },
     }

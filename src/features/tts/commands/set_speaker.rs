@@ -1,7 +1,7 @@
-use serenity::all::AutocompleteChoice;
+use serenity::{all::AutocompleteChoice, builder::CreateAutocompleteResponse};
 use tracing::error;
 
-use crate::{config::Config, database::{self, DatabaseKey}, features::tts::{make_ephemeral_reply, piper::get_speakers, PoiseContext}};
+use crate::{config::Config, database::{self, DatabaseKey}, features::tts::{make_ephemeral_reply, engine::get_speakers, PoiseContext}};
 
 #[poise::command(slash_command)]
 pub async fn set_speaker(
@@ -22,7 +22,6 @@ pub async fn set_speaker(
         let user = database::get_tts_user(&db, ctx.author().id.get()).await?;
         let Ok(speakers) = get_speakers(
             config.piper_server.as_ref().expect("piper server is set"),
-            &config.reqwest_client,
             user.model.clone(),
         )
         .await else {
@@ -58,7 +57,7 @@ pub async fn set_speaker(
 async fn autocomplete_speaker(
     ctx: PoiseContext<'_>,
     partial: &str,
-) -> impl Iterator<Item = AutocompleteChoice> {
+) -> CreateAutocompleteResponse {
     let (config, db) = {
         let data = ctx.serenity_context().data.read().await;
         (
@@ -79,7 +78,6 @@ async fn autocomplete_speaker(
 
     let speakers = get_speakers(
         config.piper_server.as_ref().expect("piper server is set"),
-        &config.reqwest_client,
         user.model,
     )
     .await;
@@ -95,10 +93,12 @@ async fn autocomplete_speaker(
                 .filter(|x| x.to_lowercase().starts_with(partial))
                 .collect();
             m.sort();
-            m.iter()
-                .map(|&x| AutocompleteChoice::new(x, x.clone()))
-                .collect::<Vec<AutocompleteChoice>>()
-                .into_iter()
+            
+            CreateAutocompleteResponse::new().set_choices(
+                m.iter()
+                    .map(|&x| AutocompleteChoice::new(x, x.clone()))
+                    .collect::<Vec<AutocompleteChoice>>()
+            )
         }
     }
 }
